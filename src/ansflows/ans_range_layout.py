@@ -1,0 +1,44 @@
+import torch
+from torch import Tensor, ByteTensor, Size, device, dtype
+from typing import BinaryIO
+
+
+class AnsRangeLayout:
+    """
+    Abstract class for interval layout for range ANS compression algorithm.
+
+    An instance of AnsIntervalLayout represents partitioning of interval [0; L) = {0; 1; ...; L-1} into non-overlapping segments.
+    Each segment has it's own unique symbol (coded as integer number).
+
+    for example, say L=6 and
+        0 -> [0; 2) = {0; 1}
+        1 -> [2; 3) = {2}
+        4 -> [3; 6) = {3; 4; 5}
+
+    AnsIntervalLayout provides following operations:
+    - given the symbol of an interval spot that interval
+    - given a number from {0; 1; ...; L-1} spot the interval containing it and the number of that interval
+    """
+
+    def get_interval(self, c: Tensor) -> tuple[Tensor, Tensor]:
+        raise NotImplementedError
+
+    def get_symbol_and_interval(self, r: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        raise NotImplementedError
+
+    @property
+    def symbol_dtype(self):
+        raise NotImplementedError
+
+    @property
+    def range_dtype(self):
+        raise NotImplementedError
+
+    @property
+    def shape(self):
+        raise NotImplementedError
+
+
+class MultiUniformRangeLayout(AnsRangeLayout):
+    # TODO
+    pass
