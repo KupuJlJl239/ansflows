@@ -20,5 +20,7 @@ build-backend = "uv_build"
 dev = [
     "ipykernel",
     "ipywidgets",
+    "matplotlib",
     "pytest",
+    "torchvision>=0.23.0",
 ]
