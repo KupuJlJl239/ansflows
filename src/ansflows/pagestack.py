@@ -17,6 +17,8 @@ class PageStack(Stack):
     """
 
     def __init__(self, device='cpu', page_size=1024 * 1024, max_pages_on_device=3):
+        super().__init__()
+        
         if page_size <= 0:
             raise ValueError("page_size must be positive")
         if max_pages_on_device < 1:

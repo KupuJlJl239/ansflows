@@ -1,6 +1,8 @@
 import torch
 from torch import Tensor, ByteTensor, Size, device, dtype
 from typing import BinaryIO
+from revpy import ReversibleFunction, reversibility_assert
+from .qtensor import qtype, QTensor
 
 class Stack:
     """
@@ -60,7 +62,13 @@ class Stack:
         """
         raise NotImplementedError
 
-    def pop(self, shape: Size | int, dtype: dtype) -> Tensor:
+    """
+    Above: required to be implemented.
+    Below: wrapper functions
+    """
+
+
+    def pop_tensor(self, shape: Size | int, dtype: dtype) -> Tensor:
         """
         Pop a tensor from stack with given shape and dtype.
         Totally prod(shape) * sizeof(dtype) bytes are popped.
@@ -74,9 +82,59 @@ class Stack:
         itemsize = torch.empty(0, dtype=dtype).element_size()
         return self._pop(numel * itemsize).view(dtype).reshape(shape)
 
-    def push(self, tensor: Tensor) -> None:
+    def push_tensor(self, tensor: Tensor) -> None:
         """
         Pop a tensor from stack with given shape and dtype.
         Totally prod(shape) * sizeof(dtype) bytes are popped.
         """
         self._push(tensor.detach().contiguous().reshape(-1).view(torch.uint8))
+
+    def pop_qtensor(self, shape: Size | int, dtype: dtype | qtype) -> Tensor | QTensor:
+        if isinstance(dtype, qtype):
+            data = self.pop_tensor(shape, dtype.itype)
+            return QTensor(data, dtype)
+        return self.pop_tensor(shape, dtype)
+
+    def push_qtensor(self, tensor: Tensor | QTensor) -> None:
+        if isinstance(tensor, QTensor):
+            tensor = tensor.data
+        return self.push_tensor(tensor)
+
+
+    def __init__(self):
+        def push(inp, shape=None, dtype=None):
+            if isinstance(shape, int):
+                shape = (shape,)
+            reversibility_assert(shape is None or inp.shape == shape)
+            reversibility_assert(dtype is None or inp.dtype == dtype)
+
+            self.push_qtensor(inp)
+
+            if shape is None and dtype is None:
+                return inp.shape, inp.dtype
+            elif shape is None and dtype is not None:
+                return inp.shape
+            elif shape is not None and dtype is None:
+                return inp.dtype
+            else:
+                return None
+
+        def pop(outp, shape=None, dtype=None):
+            if shape is None and dtype is None:
+                shape, dtype = outp
+            elif shape is None and dtype is not None:
+                shape = outp
+            elif shape is not None and dtype is None:
+                dtype = outp
+            else:
+                reversibility_assert(outp is None)
+
+            reversibility_assert(shape is not None and dtype is not None)
+            
+            if isinstance(shape, int):
+                shape = (shape,)
+
+            return self.pop_qtensor(shape, dtype)
+
+        self.push = ReversibleFunction(push, pop)
+        self.pop = self.push.rev

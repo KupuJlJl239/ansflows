@@ -143,5 +143,13 @@ class QTensor:
     def value(self):
         return self._value
 
+    @property
+    def shape(self):
+        return self.data.shape
+
+    @property
+    def dtype(self):
+        return self.qtype
+
 
 
