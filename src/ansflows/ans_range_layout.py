@@ -2,6 +2,20 @@ import torch
 from torch import Tensor, ByteTensor, Size, device, dtype
 from typing import BinaryIO
 
+"""
+Все тензоры-параметры конструктора должны иметь размерность (B, ...),
+где B --- размерность батча (сколько элементов мы кодируем).
+
+Должен быть как минимум один параметр-тензор размера (B, ...)
+"""
+
+def range_layout_shape(*args, **kwargs):
+    tensors = list(args) + list(kwargs.values())
+    Bs = torch.tensor([t.shape[0] for t in tensors if isinstance(t, Tensor)])
+    B = Bs[0].item()
+    assert (Bs == B).all()
+    return B
+
 
 class AnsRangeLayout:
     """
@@ -17,7 +31,7 @@ class AnsRangeLayout:
 
     AnsIntervalLayout provides following operations:
     - given the symbol of an interval spot that interval
-    - given a number from {0; 1; ...; L-1} spot the interval containing it and the number of that interval
+    - given a number from {0; 1; ...; L-1} spot the interval containing it and the symbol of that interval
     """
 
     def get_interval(self, c: Tensor) -> tuple[Tensor, Tensor]:
@@ -27,11 +41,11 @@ class AnsRangeLayout:
         raise NotImplementedError
 
     @property
-    def symbol_dtype(self):
+    def symbol_itype(self):
         raise NotImplementedError
 
     @property
-    def range_dtype(self):
+    def range_itype(self):
         raise NotImplementedError
 
     @property
