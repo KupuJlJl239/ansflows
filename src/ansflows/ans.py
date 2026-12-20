@@ -2,7 +2,7 @@ import torch
 from torch import Tensor, ByteTensor, Size, device, dtype
 from typing import BinaryIO
 
-from revpy import reversible, ReversibleFunction
+from revpy import reversible, ReversibleFunction, reversibility_assert
 
 
 from .stack import Stack
@@ -74,7 +74,18 @@ class Ans:
         self.stack = stack
         self.all = x, size, stack, B, L, stype, layout
 
-    def encode(self, c, *args, **kwargs):
+
+        def encode(c, *args, **kwargs):
+            self._encode(c, *args, **kwargs)
+
+        def decode(none, *args, **kwargs):
+            reversibility_assert(none is none)
+            return self._decode(*args, **kwargs)
+
+        self.encode = ReversibleFunction(encode, decode)
+        self.decode = self.encode.rev
+
+    def _encode(self, c, *args, **kwargs):
         x, n, stack, B, L, stype, layout = self.all
         N = range_layout_shape(*args, **kwargs)
         assert c.shape[0] == N
@@ -92,7 +103,7 @@ class Ans:
 
             ans_encode(x[:size], b, l, stack, B, L, stype)
 
-    def decode(self, *args, **kwargs):
+    def _decode(self, *args, **kwargs):
         x, n, stack, B, L, stype, layout = self.all
         N = range_layout_shape(*args, **kwargs)
 
