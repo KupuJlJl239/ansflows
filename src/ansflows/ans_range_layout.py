@@ -16,6 +16,16 @@ def range_layout_shape(*args, **kwargs):
     assert (Bs == B).all()
     return B
 
+def _r(t, a, b):
+    if isinstance(t, Tensor):
+        return t[a:b]
+    return t
+
+def range_sublayout(a, b, *args, **kwargs):
+    return tuple([
+        _r(t, a, b) for t in args
+    ]), {k: _r(v, a, b) for k, v in kwargs.items()}
+
 
 class AnsRangeLayout:
     """

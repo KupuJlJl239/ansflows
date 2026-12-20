@@ -6,7 +6,7 @@ from revpy import reversible, ReversibleFunction
 
 
 from .stack import Stack
-from .ans_range_layout import AnsRangeLayout, range_layout_shape
+from .ans_range_layout import AnsRangeLayout, range_layout_shape, range_sublayout
 from .ans_range_layout_multiuniform import AnsRangeLayoutMultiuniform
 
 
@@ -73,8 +73,9 @@ class Ans:
         for i in range(iters):
             pos = i * n
             size = min(N - pos, n)
-            
-            b, l = layout(L, *args, **kwargs).get_interval(c[pos:pos+size])
+
+            _args, _kwargs = range_sublayout(pos, pos + size, *args, **kwargs)
+            b, l = layout(L, *_args, **_kwargs).get_interval(c[pos:pos+size])
             assert b.shape == (size,)
             assert l.shape == (size,)
 
@@ -90,7 +91,8 @@ class Ans:
             pos = i * n
             size = min(N - pos, n)
 
-            c, b, l = layout(L, *args, **kwargs).get_symbol_and_interval(x[:size] % L)
+            _args, _kwargs = range_sublayout(pos, pos + size, *args, **kwargs)
+            c, b, l = layout(L, *_args, **_kwargs).get_symbol_and_interval(x[:size] % L)
             assert c.shape == (size,)
             assert b.shape == (size,)
             assert l.shape == (size,)
