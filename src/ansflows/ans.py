@@ -16,10 +16,10 @@ def ans_encode(x, b, l, stack, B, L, stype):
     assert (0 < l).all()
 
     # переводим x в [l; B*l), записывая что-то на стек
-    push_idx = B * l - 1 < x
+    push_idx = B * l.to(x.dtype) - 1 < x
     stack.push[x[push_idx].to(stype)]
     x[push_idx] = x[push_idx] // B
-    assert ((l <= x) & (x <= B * l - 1)).all()
+    assert ((l <= x) & (x <= B * l.to(x.dtype) - 1)).all()
 
     # переводим x обратно в [L; B*L)
     x[...] = L * (x // l) + b + x % l
@@ -34,7 +34,7 @@ def ans_decode(x, b, l, stack, B, L, stype):
 
     # переводим x в [l; B*l), пользуясь знанием интервала (assert выше)
     x[...] = l * (x // L) + r - b 
-    assert ((l <= x) & (x <= B * l - 1)).all() 
+    assert ((l <= x) & (x <= B * l.to(x.dtype) - 1)).all() 
 
     # переводим x обратно в [L; B*L), читая что-то со стека
     pop_idx = x < L
@@ -52,7 +52,18 @@ class Ans:
 
     ans.decode = ans.encode.rev
     """
-    def __init__(self, size: int, stack: Stack, L: int=128*256, xtype=torch.int32, stype=torch.uint16, layout=AnsRangeLayoutMultiuniform):
+    def __init__(
+        self, 
+        size: int, 
+        stack: Stack, 
+        # L: int=128*256, 
+        # xtype=torch.int32, 
+        # stype=torch.uint16, 
+        L: int=128*256*256*256, 
+        xtype=torch.int64, 
+        stype=torch.uint32, 
+        layout=AnsRangeLayoutMultiuniform
+    ):
         x = torch.empty(size=(size,), dtype=xtype, device=stack.device)
         x[...] = L
 
@@ -109,14 +120,14 @@ class Ans:
         """
         Approximate size of current ans state (in bytes).
         """
-        return torch.log2(self.x) / 8
+        return (torch.log2(self.x).sum() / 8).item()
 
     @property
     def memory(self):
         """
         Real size of current ans state (in bytes).
         """
-        return self.x.element_size() * self.x.numel()
+        return (self.x.element_size() * self.x.numel()).item()
 
 
 
